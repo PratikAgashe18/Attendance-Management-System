@@ -70,7 +70,7 @@ const About = () => {
         <div className="absolute top-0 left-0 w-full h-1 bg-amber-500 z-20"></div>
 
         {/* Main Slider Display Area - Full Height Configured */}
-        <div className="relative w-full h-[calc(100vh-72px)] min-h-[500px] bg-slate-200 overflow-hidden shadow-sm">
+        <div className="relative w-full h-[50vh] md:h-[calc(100vh-72px)] min-h-[400px] md:min-h-[500px] bg-slate-200 overflow-hidden shadow-sm">
           <div 
             ref={sliderRef}
             className="flex h-full w-full"
