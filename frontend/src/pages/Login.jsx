@@ -4,35 +4,24 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Mail, Lock, Loader2, User, RefreshCw, ShieldCheck, Eye, EyeOff } from 'lucide-react';
 import axios from 'axios';
 import { API_BASE_URL } from '../config/apiConfig';
+import { useCaptcha } from '../context/CaptchaContext';
 
 const Login = () => {
   const { register, handleSubmit, formState: { errors } } = useForm();
   const [isLoading, setIsLoading] = useState(false);
   const [authError, setAuthError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [captchaSvg, setCaptchaSvg] = useState('');
-  const [captchaToken, setCaptchaToken] = useState('');
-  const [isCaptchaLoading, setIsCaptchaLoading] = useState(false);
+  const { captchaData, isCaptchaLoading, fetchCaptcha } = useCaptcha();
   const navigate = useNavigate();
-
-  const fetchCaptcha = async () => {
-    setIsCaptchaLoading(true);
-    try {
-      const response = await axios.get(`${API_BASE_URL}/auth/captcha`);
-      setCaptchaSvg(response.data.svg);
-      setCaptchaToken(response.data.captchaToken);
-    } catch (error) {
-      console.error('Error fetching captcha:', error);
-    } finally {
-      setIsCaptchaLoading(false);
-    }
-  };
 
   useEffect(() => {
     if (import.meta.env.PROD) {
       console.log('App running in production mode. API URL:', API_BASE_URL);
     }
-    fetchCaptcha();
+    // Only fetch if we don't have one pre-fetched
+    if (!captchaData) {
+      fetchCaptcha();
+    }
   }, []);
 
 
@@ -43,7 +32,7 @@ const Login = () => {
     try {
       const response = await axios.post(`${API_BASE_URL}/auth/login`, {
         ...data,
-        captchaToken
+        captchaToken: captchaData?.token
       });
 
       localStorage.setItem('attendease_token', response.data.token);
@@ -54,7 +43,7 @@ const Login = () => {
       else navigate('/dashboard/student');
     } catch (error) {
       setAuthError(error.response?.data?.message || 'Failed to login. Please try again.');
-      fetchCaptcha();
+      fetchCaptcha(true); // Force refresh on failure
     } finally {
       setIsLoading(false);
     }
@@ -130,12 +119,21 @@ const Login = () => {
               <div className="flex flex-col space-y-3">
                 <div className="flex items-center gap-4 bg-slate-100 dark:bg-slate-800 p-2 rounded-xl border border-slate-200 dark:border-white/10 min-h-[60px]">
                   <div 
-                    className="flex-1 bg-white dark:bg-white/90 rounded-lg h-12 flex items-center justify-center overflow-hidden"
-                    dangerouslySetInnerHTML={{ __html: captchaSvg || (isCaptchaLoading ? '' : '<span class="text-xs text-red-500 font-medium">Failed to load captcha. Please refresh.</span>') }}
-                  />
+                    className="flex-1 bg-white dark:bg-white/90 rounded-lg h-12 flex items-center justify-center overflow-hidden relative"
+                  >
+                    {isCaptchaLoading && (
+                      <div className="absolute inset-0 bg-slate-200 dark:bg-slate-700 animate-pulse flex items-center justify-center">
+                        <Loader2 className="h-4 w-4 animate-spin text-slate-400" />
+                      </div>
+                    )}
+                    <div 
+                      className="w-full h-full flex items-center justify-center"
+                      dangerouslySetInnerHTML={{ __html: captchaData?.svg || (!isCaptchaLoading ? '<span class="text-xs text-red-500 font-medium">Failed to load captcha. Please refresh.</span>' : '') }}
+                    />
+                  </div>
                   <button
                     type="button"
-                    onClick={fetchCaptcha}
+                    onClick={() => fetchCaptcha(true)}
                     disabled={isCaptchaLoading}
                     className="p-2 text-slate-500 hover:text-brand-500 hover:bg-white rounded-lg transition-all shadow-sm"
                     title="Refresh Captcha"

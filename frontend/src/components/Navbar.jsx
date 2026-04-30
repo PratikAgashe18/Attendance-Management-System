@@ -2,9 +2,11 @@ import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Menu, X, User, Sun, Moon } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
+import { useCaptcha } from '../context/CaptchaContext';
 
 const Navbar = () => {
   const { theme, toggleTheme } = useTheme();
+  const { fetchCaptcha } = useCaptcha();
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
@@ -19,6 +21,11 @@ const Navbar = () => {
     };
 
     window.addEventListener('scroll', handleScroll);
+    
+    // Warm up captcha fetch on mount (Landing page)
+    // This makes it instantly available when they click Sign In
+    fetchCaptcha();
+
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
@@ -44,6 +51,7 @@ const Navbar = () => {
               <Link
                 key={link.name}
                 to={link.path}
+                onMouseEnter={link.path === '/login' ? () => fetchCaptcha() : undefined}
                 className="text-slate-600 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-400 font-medium transition-colors"
               >
                 {link.name}
