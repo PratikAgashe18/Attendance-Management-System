@@ -8,7 +8,8 @@ const migrate = async () => {
     const queries = [
         // 1. Add fields to users
         `ALTER TABLE users ADD COLUMN designation VARCHAR(100);`,
-        `ALTER TABLE users ADD COLUMN employee_id VARCHAR(20) UNIQUE;`,
+        `ALTER TABLE users ADD COLUMN employee_id VARCHAR(20);`,
+        `ALTER TABLE users ADD UNIQUE KEY unique_employee_id (employee_id);`,
         `ALTER TABLE users ADD COLUMN date_of_joining DATE;`,
         `ALTER TABLE users ADD COLUMN alternate_mobile VARCHAR(20);`,
 

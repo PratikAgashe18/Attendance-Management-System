@@ -1,12 +1,7 @@
 const express = require('express');
 const router = express.Router();
-const { handleMessage } = require('../controllers/chatbotController');
+const { handleMessage, analyzeAttendance } = require('../controllers/chatbotController');
 const { protect } = require('../middleware/authMiddleware');
-
-// The route is Public, but we pass 'protect' optionally if possible, 
-// or we just check the token in the controller.
-// However, 'protect' usually throws if no token.
-// Let's create an 'optionalProtect' middleware or just check in controller manually.
 
 // Simple helper to optionally attach user
 const optionalProtect = async (req, res, next) => {
@@ -29,5 +24,6 @@ const optionalProtect = async (req, res, next) => {
 };
 
 router.post('/message', optionalProtect, handleMessage);
+router.post('/analyze-attendance', protect, analyzeAttendance);
 
 module.exports = router;

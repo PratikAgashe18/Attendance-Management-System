@@ -7,8 +7,13 @@ const setupDatabase = async () => {
         // initially connect without database to create it
         const connection = await mysql.createConnection({
             host: process.env.DB_HOST || 'localhost',
+            port: process.env.DB_PORT || 4000,
             user: process.env.DB_USER || 'root',
             password: process.env.DB_PASSWORD || 'yourpassword',
+            ssl: process.env.DB_HOST !== 'localhost' ? {
+                rejectUnauthorized: false,
+                minVersion: 'TLSv1.2'
+            } : null
         });
 
         const dbName = process.env.DB_NAME || 'attendance_db';

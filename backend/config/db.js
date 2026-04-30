@@ -11,7 +11,7 @@ const pool = mysql.createPool({
     connectionLimit: 10,
     queueLimit: 0,
     ssl: process.env.DB_HOST !== 'localhost' ? {
-        rejectUnauthorized: true,
+        rejectUnauthorized: false,
         minVersion: 'TLSv1.2'
     } : null
 });

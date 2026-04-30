@@ -1,4 +1,10 @@
 const db = require('../config/db');
+const { GoogleGenerativeAI } = require("@google/generative-ai");
+
+// Initialize Gemini if API key exists
+const genAI = process.env.GEMINI_API_KEY ? new GoogleGenerativeAI(process.env.GEMINI_API_KEY) : null;
+const model = genAI ? genAI.getGenerativeModel({ model: "gemini-1.5-flash" }) : null;
+
 
 // Comprehensive Knowledge Base
 const knowledgeBase = [
@@ -199,6 +205,37 @@ const findBestMatch = (query) => {
     return maxWeight > 0 ? bestMatch : null;
 };
 
+// Helper to get Gemini response
+const getGeminiResponse = async (query, userContext = "") => {
+    if (!model) return null;
+
+    try {
+        const systemPrompt = `
+You are the AI Assistant for "AttendEase", an Attendance Management System for SSBT's College of Engineering & Technology, Jalgaon.
+Context:
+- The system supports QR code, Face Recognition, and 6-digit codes for attendance.
+- Minimum attendance requirement is 75%.
+- ISE (In-Semester Examination) marks are out of 20 or 30 depending on the subject.
+- User Info: ${userContext}
+
+Rules:
+- Be professional, helpful, and concise.
+- If you don't know something about the specific college rules not mentioned, suggest contacting the admin.
+- Do not provide admin credentials or sensitive database information.
+- Encourage students to maintain >75% attendance.
+
+User Query: ${query}
+`;
+        const result = await model.generateContent(systemPrompt);
+        const response = await result.response;
+        return response.text();
+    } catch (error) {
+        console.error("Gemini API Error:", error.message);
+        return null;
+    }
+};
+
+
 // @desc    Handle chatbot messages
 // @route   POST /api/chatbot/message
 exports.handleMessage = async (req, res) => {
@@ -385,6 +422,25 @@ exports.handleMessage = async (req, res) => {
             });
         }
 
+        // --- PART 8: AI FALLBACK (Gemini) ---
+        if (model) {
+            let userContext = "Guest User";
+            if (user) {
+                userContext = `Name: ${user.name}, Role: ${user.role}, Dept: ${user.department}`;
+                if (user.role === 'student') {
+                    userContext += `, PRN: ${user.prn_number || 'N/A'}, Year: ${user.year}`;
+                }
+            }
+
+            const aiReply = await getGeminiResponse(message, userContext);
+            if (aiReply) {
+                return res.json({
+                    reply: aiReply,
+                    quickReplies: ["Tell me more", "How to mark attendance?", "My Stats"]
+                });
+            }
+        }
+
         // Final Fallback for random text or unknown queries
         if (query.length < 4 || /^[a-z]+$/.test(query) && query.length > 10 && !query.includes(' ')) {
             return res.json({
@@ -397,9 +453,71 @@ exports.handleMessage = async (req, res) => {
             reply: "I'm not sure about that. Could you please rephrase? You can ask me about registration, attendance rules, or how to see your marks.",
             quickReplies: ["Attendance Rule", "ISE Marks", "Reset Password"]
         });
-
     } catch (error) {
         console.error("Chatbot Error:", error);
         res.status(500).json({ reply: "I encountered an error while processing your request. Please try again later." });
     }
+};
+
+// @desc    Analyze attendance data with AI
+// @route   POST /api/chatbot/analyze-attendance
+// @access  Private (Teacher/Admin)
+exports.analyzeAttendance = async (req, res) => {
+    try {
+        const { department, year, division, subject_id } = req.body;
+        
+        if (!model) {
+            return res.status(400).json({ message: "AI Analysis is currently unavailable. Please check GEMINI_API_KEY." });
+        }
+
+        // Fetch attendance stats for all students in the class
+        const [stats] = await db.execute(`
+            SELECT u.name, s.prn_number,
+                   COUNT(a.id) as total_sessions,
+                   SUM(CASE WHEN a.status = 'present' THEN 1 ELSE 0 END) as attended_count
+            FROM users u
+            JOIN students s ON u.id = s.user_id
+            LEFT JOIN attendance a ON u.id = a.student_id AND (a.subject_id = ? OR ? IS NULL)
+            WHERE s.department = ? AND s.current_year = ? AND s.division = ?
+            GROUP BY u.id
+        `, [subject_id || null, subject_id || null, department, year, division]);
+
+        if (stats.length === 0) {
+            return res.json({ analysis: "No attendance data found for this class to analyze." });
+        }
+
+        // Prepare data for Gemini
+        const attendanceData = stats.map(s => ({
+            name: s.name,
+            prn: s.prn_number,
+            percentage: s.total_sessions > 0 ? ((s.attended_count / s.total_sessions) * 100).toFixed(1) : 0
+        }));
+
+        const prompt = `
+Analyze the following attendance data for a class at SSBT College. 
+Identify:
+1. Students with attendance below 75% (At-Risk).
+2. Overall class attendance trend.
+3. Recommendations for the teacher to improve attendance.
+
+Data:
+${JSON.stringify(attendanceData)}
+
+Format your response as a professional summary for a teacher.
+`;
+
+        const result = await model.generateContent(prompt);
+        const response = await result.response;
+        
+        res.json({ analysis: response.text() });
+
+    } catch (error) {
+        console.error("Analysis Error:", error);
+        res.status(500).json({ message: "Error performing AI analysis." });
+    }
+};
+
+module.exports = { 
+    handleMessage: exports.handleMessage,
+    analyzeAttendance: exports.analyzeAttendance
 };

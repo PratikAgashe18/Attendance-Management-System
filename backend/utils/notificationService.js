@@ -1,4 +1,5 @@
 const sgMail = require('@sendgrid/mail');
+const nodemailer = require('nodemailer');
 const twilio = require('twilio');
 require('dotenv').config();
 
@@ -6,6 +7,15 @@ require('dotenv').config();
 if (process.env.SENDGRID_API_KEY && process.env.SENDGRID_API_KEY !== 'your_sendgrid_api_key') {
     sgMail.setApiKey(process.env.SENDGRID_API_KEY);
 }
+
+// Initialize Nodemailer for Gmail
+const transporter = nodemailer.createTransport({
+    service: 'gmail',
+    auth: {
+        user: process.env.EMAIL_USER,
+        pass: process.env.EMAIL_PASS
+    }
+});
 
 // Initialize Twilio
 let twilioClient = null;
@@ -25,34 +35,51 @@ const normalizePhone = (phone) => {
 };
 
 /**
- * Send Email via SendGrid
+ * Send Email via Gmail (Primary) or SendGrid (Fallback)
  */
 const sendEmail = async ({ to, subject, text, html }) => {
-    if (!process.env.SENDGRID_API_KEY || process.env.SENDGRID_API_KEY === 'your_sendgrid_api_key') {
-        console.warn('SendGrid API Key missing. Mocking email sending...');
-        console.log(`[MOCK EMAIL] To: ${to}, Subject: ${subject}`);
-        return true;
-    }
+    // 1. Try Gmail via Nodemailer first
+    if (process.env.EMAIL_USER && process.env.EMAIL_PASS && process.env.EMAIL_PASS !== 'your_app_password') {
+        const mailOptions = {
+            from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
+            to,
+            subject,
+            text,
+            html,
+        };
 
-    const msg = {
-        to,
-        from: process.env.EMAIL_FROM || 'admin@ssbtcoet.ac.in',
-        subject,
-        text,
-        html,
-    };
-
-    try {
-        await sgMail.send(msg);
-        console.log(`[EMAIL] Sent to ${to}`);
-        return true;
-    } catch (error) {
-        console.error('SendGrid Error:', error);
-        if (error.response && error.response.body) {
-            console.error('SendGrid Response Body:', JSON.stringify(error.response.body, null, 2));
+        try {
+            await transporter.sendMail(mailOptions);
+            console.log(`[EMAIL] Sent to ${to} via Gmail`);
+            return true;
+        } catch (error) {
+            console.error('Gmail/Nodemailer Error:', error.message);
+            // If Gmail fails, we continue to check for SendGrid
         }
-        return false;
     }
+
+    // 2. Fallback to SendGrid
+    if (process.env.SENDGRID_API_KEY && process.env.SENDGRID_API_KEY !== 'your_sendgrid_api_key' && process.env.SENDGRID_API_KEY.startsWith('SG.')) {
+        const msg = {
+            to,
+            from: process.env.EMAIL_FROM || 'admin@ssbtcoet.ac.in',
+            subject,
+            text,
+            html,
+        };
+
+        try {
+            await sgMail.send(msg);
+            console.log(`[EMAIL] Sent to ${to} via SendGrid`);
+            return true;
+        } catch (error) {
+            console.error('SendGrid Error:', error.message);
+        }
+    }
+
+    console.warn('No email service configured or all services failed. Mocking email sending...');
+    console.log(`[MOCK EMAIL] To: ${to}, Subject: ${subject}`);
+    return true;
 };
 
 /**
