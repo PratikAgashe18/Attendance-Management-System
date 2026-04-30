@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
-import { Mail, Lock, Loader2, User, Hash, Briefcase, Camera } from 'lucide-react';
+import { Mail, Lock, Loader2, User, Hash, Briefcase, Camera, Eye, EyeOff } from 'lucide-react';
 import axios from 'axios';
 import { API_BASE_URL } from '../config/apiConfig';
 import * as faceapi from 'face-api.js';
@@ -18,6 +18,8 @@ const Register = () => {
   const [faceDescriptor, setFaceDescriptor] = useState(null);
   const [captureMessage, setCaptureMessage] = useState('');
   const [selectedRole, setSelectedRole] = useState('student');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const videoRef = useRef();
   const navigate = useNavigate();
@@ -94,6 +96,42 @@ const Register = () => {
 
   const [isOtpSent, setIsOtpSent] = useState(false);
   const [otp, setOtp] = useState('');
+  
+  // Watch mobile and email for automatic OTP trigger
+  const mobileNumber = watch("mobile_number");
+  const email = watch("email");
+
+  useEffect(() => {
+    const triggerAutoOtp = async () => {
+      // Only trigger if we have a valid 10-digit mobile and valid email
+      // and OTP hasn't been sent yet, and we're not already loading
+      if (
+        mobileNumber?.length === 10 && 
+        email?.match(/^\S+@\S+$/i) && 
+        !isOtpSent && 
+        !isLoading &&
+        !authError // Don't trigger if there's an error (like 'already registered')
+      ) {
+        setIsLoading(true);
+        setAuthError('');
+        try {
+          await axios.post(`${API_BASE_URL}/auth/send-registration-otp`, {
+            email,
+            mobile_number: mobileNumber
+          });
+          setIsOtpSent(true);
+        } catch (error) {
+          // If it's a validation error (like already registered), show it
+          setAuthError(error.response?.data?.message || 'Failed to send OTP.');
+        } finally {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    const timeoutId = setTimeout(triggerAutoOtp, 1000); // 1s debounce
+    return () => clearTimeout(timeoutId);
+  }, [mobileNumber, email, isOtpSent, isLoading, authError]);
 
   const onSubmit = async (data) => {
     const payload = { ...data, role: selectedRole, otp };
@@ -107,10 +145,11 @@ const Register = () => {
     }
 
     if (!isOtpSent) {
+      // Fallback manual trigger if auto-trigger didn't work
       setIsLoading(true);
       setAuthError('');
       try {
-        const response = await axios.post(`${API_BASE_URL}/auth/send-registration-otp`, {
+        await axios.post(`${API_BASE_URL}/auth/send-registration-otp`, {
           email: data.email,
           mobile_number: data.mobile_number
         });
@@ -237,11 +276,20 @@ const Register = () => {
 
               <div>
                 <label className="block text-sm font-bold text-[#334155] dark:text-slate-300 mb-2 transition-colors">Password</label>
-                <input
-                  {...register("password", { required: "Password is required", minLength: { value: 6, message: "Min 6 characters" } })}
-                  type="password"
-                  className="block w-full px-4 py-3 border border-slate-200 dark:border-white/10 rounded-xl focus:ring-brand-500 focus:border-brand-500 bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm transition-all"
-                />
+                <div className="relative">
+                  <input
+                    {...register("password", { required: "Password is required", minLength: { value: 6, message: "Min 6 characters" } })}
+                    type={showPassword ? "text" : "password"}
+                    className="block w-full px-4 pr-12 py-3 border border-slate-200 dark:border-white/10 rounded-xl focus:ring-brand-500 focus:border-brand-500 bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm transition-all"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
+                  >
+                    {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                  </button>
+                </div>
                 {errors.password && <p className="mt-1 text-sm text-red-500">{errors.password.message}</p>}
               </div>
             </div>
@@ -291,14 +339,23 @@ const Register = () => {
 
               <div>
                 <label className="block text-sm font-bold text-[#334155] dark:text-slate-300 mb-2 transition-colors">Confirm Password</label>
-                <input
-                  {...register("confirmPassword", {
-                    required: "Confirm Password is required",
-                    validate: value => value === password || "Passwords do not match"
-                  })}
-                  type="password"
-                  className="block w-full px-4 py-3 border border-slate-200 dark:border-white/10 rounded-xl focus:ring-brand-500 focus:border-brand-500 bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm transition-all"
-                />
+                <div className="relative">
+                  <input
+                    {...register("confirmPassword", {
+                      required: "Confirm Password is required",
+                      validate: value => value === password || "Passwords do not match"
+                    })}
+                    type={showConfirmPassword ? "text" : "password"}
+                    className="block w-full px-4 pr-12 py-3 border border-slate-200 dark:border-white/10 rounded-xl focus:ring-brand-500 focus:border-brand-500 bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm transition-all"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                    className="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
+                  >
+                    {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                  </button>
+                </div>
                 {errors.confirmPassword && <p className="mt-1 text-sm text-red-500">{errors.confirmPassword.message}</p>}
               </div>
             </div>
