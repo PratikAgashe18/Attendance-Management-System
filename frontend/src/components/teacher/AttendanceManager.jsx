@@ -18,6 +18,7 @@ const AttendanceManager = ({ subjects = [], user }) => {
   const [classRoster, setClassRoster] = useState([]);
   const [method, setMethod] = useState('qr');
   const [searchQuery, setSearchQuery] = useState('');
+  const [timeLeft, setTimeLeft] = useState(null);
   
   // Setup fields
   const [department] = useState(user?.department || 'CSE');
@@ -25,6 +26,9 @@ const AttendanceManager = ({ subjects = [], user }) => {
   const [division, setDivision] = useState('A');
   const [subjectName, setSubjectName] = useState('');
   const [activeSubjectId, setActiveSubjectId] = useState(null);
+  const [classrooms, setClassrooms] = useState([]);
+  const [selectedRoomId, setSelectedRoomId] = useState('');
+
   const uniqueSubjects = subjects.reduce((acc, s) => {
     const name = s.subject_name || s.lab_name;
     if (name && !acc.includes(name)) acc.push(name);
@@ -39,6 +43,26 @@ const AttendanceManager = ({ subjects = [], user }) => {
     if (assignment) {
         if (assignment.year) setYear(assignment.year);
         if (assignment.division) setDivision(assignment.division);
+    }
+  };
+
+  // Fetch Classrooms on Mount
+  useEffect(() => {
+    fetchClassrooms();
+  }, []);
+
+  const fetchClassrooms = async () => {
+    try {
+      const token = localStorage.getItem('attendease_token');
+      const res = await axios.get(`${API_BASE_URL}/attendance/classrooms`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setClassrooms(res.data);
+      if (res.data.length > 0) {
+        setSelectedRoomId(res.data[0].id.toString());
+      }
+    } catch (error) {
+      console.error("Error fetching classrooms:", error);
     }
   };
 
@@ -64,6 +88,75 @@ const AttendanceManager = ({ subjects = [], user }) => {
         setLiveAttendance(res.data);
     } catch (error) {
         console.error("Live fetch error:", error);
+    }
+  };
+
+  // Countdown Timer & Auto-stop when expired
+  useEffect(() => {
+    if (!session || !session.expiry_time) {
+      setTimeLeft(null);
+      return;
+    }
+    
+    const calculateTimeLeft = () => {
+      let expiryStr = session.expiry_time;
+      if (typeof expiryStr === 'string' && !expiryStr.includes('Z') && !expiryStr.includes('+')) {
+        expiryStr = expiryStr.replace(' ', 'T') + 'Z';
+      }
+      const difference = new Date(expiryStr).getTime() - Date.now();
+      return Math.max(0, Math.floor(difference / 1000));
+    };
+
+    setTimeLeft(calculateTimeLeft());
+
+    const timer = setInterval(() => {
+      const remaining = calculateTimeLeft();
+      setTimeLeft(remaining);
+      if (remaining <= 0) {
+        clearInterval(timer);
+        handleAutoStop();
+      }
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [session]);
+
+  const handleAutoStop = async () => {
+    setLoading(true);
+    try {
+        const token = localStorage.getItem('attendease_token');
+        await axios.post(`${API_BASE_URL}/attendance/session/stop/${session.id}`, {}, {
+            headers: { Authorization: `Bearer ${token}` }
+        });
+        alert("Session completed! Attendance counts finalized.");
+        setSession(null);
+        setStep(1);
+        setLiveAttendance([]);
+        setClassRoster([]);
+    } catch (error) {
+        console.error("Error auto-stopping session:", error);
+    } finally {
+        setLoading(false);
+    }
+  };
+
+  const handleSimulateConnections = async () => {
+    if (!session?.id) return;
+    setLoading(true);
+    try {
+        const token = localStorage.getItem('attendease_token');
+        const res = await axios.post(`${API_BASE_URL}/attendance/wifi/simulate-batch`, {
+            session_id: session.id
+        }, {
+            headers: { Authorization: `Bearer ${token}` }
+        });
+        alert(res.data.message);
+        // Instantly poll live attendance
+        await fetchLiveAttendance();
+    } catch (error) {
+        alert(error.response?.data?.message || "Failed to run simulation.");
+    } finally {
+        setLoading(false);
     }
   };
 
@@ -94,16 +187,17 @@ const AttendanceManager = ({ subjects = [], user }) => {
             year,
             division,
             method_used: method,
-            room_id: 1 
+            room_id: parseInt(selectedRoomId) || 1
         }, {
             headers: { Authorization: `Bearer ${token}` }
         });
         
         setSession(res.data);
         setActiveSubjectId(res.data.subject_id);
-        if (method === 'manual') {
-            await fetchClassRoster();
-        }
+        
+        // Fetch class roster for all session methods to get total count
+        await fetchClassRoster();
+        
         setStep(2);
     } catch (error) {
         alert("Failed to start session.");
@@ -205,6 +299,20 @@ const AttendanceManager = ({ subjects = [], user }) => {
                     <option className="dark:bg-slate-800">A</option><option className="dark:bg-slate-800">B</option><option className="dark:bg-slate-800">C</option>
                   </select>
                 </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 px-1">Classroom Location</label>
+                  <select 
+                    value={selectedRoomId} 
+                    onChange={(e) => setSelectedRoomId(e.target.value)} 
+                    className="w-full bg-slate-50 dark:bg-slate-800/50 border-2 border-slate-100 dark:border-white/10 rounded-2xl px-6 py-4 font-bold text-slate-700 dark:text-white outline-none focus:border-brand-500 transition-all cursor-pointer shadow-sm"
+                  >
+                    {classrooms.map(c => (
+                      <option key={c.id} value={c.id} className="dark:bg-slate-800">
+                        {c.room_number} - {c.building_name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
             </div>
 
@@ -212,6 +320,7 @@ const AttendanceManager = ({ subjects = [], user }) => {
                <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 px-1">Marking Method</label>
                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
                   {[
+                    { id: 'wifi_ap', label: 'Wi-Fi AP Auto Attendance', icon: RefreshCw, desc: 'Zero-hardware detection via AP' },
                     { id: 'qr', label: 'QR Code', icon: QrCode, desc: 'Dynamic secure scanning' },
                     { id: 'code', label: '6-Digit Code', icon: Hash, desc: 'Verbal classroom token' },
                     { id: 'manual', label: 'Manual Roster', icon: Users, desc: 'Roster-based marking' }
@@ -255,6 +364,44 @@ const AttendanceManager = ({ subjects = [], user }) => {
                     <div className="bg-white dark:bg-slate-900 rounded-[40px] p-12 border border-slate-100 dark:border-white/10 shadow-xl flex flex-col items-center justify-center text-center relative overflow-hidden group transition-colors">
                         <div className="absolute top-0 right-0 w-64 h-64 bg-brand-50 rounded-full -mr-32 -mt-32 opacity-50 group-hover:scale-110 transition-transform duration-1000"></div>
                         
+                        {method === 'wifi_ap' && (
+                            <div className="relative z-10 w-full flex flex-col items-center py-10">
+                                <div className="relative w-40 h-40 flex items-center justify-center mb-8">
+                                    {/* Ripple Effects */}
+                                    <div className="absolute inset-0 rounded-full bg-brand-500/15 animate-ping"></div>
+                                    <div className="absolute inset-4 rounded-full bg-brand-500/20 animate-pulse"></div>
+                                    <div className="w-24 h-24 bg-brand-500 text-white rounded-full flex items-center justify-center shadow-2xl relative z-10">
+                                        <RefreshCw className="w-12 h-12 animate-spin text-white" />
+                                    </div>
+                                </div>
+                                <h4 className="text-xl font-black text-brand-600 uppercase tracking-widest mb-2">Wi-Fi AP Scanner Running</h4>
+                                <p className="text-xs text-slate-500 dark:text-slate-300 font-bold max-w-sm leading-relaxed italic mb-4">
+                                    AP Name: <span className="font-black text-slate-800 dark:text-white uppercase">{session?.ap_name || 'AP_Scanning'}</span>. Automatically reading connections from logs. No manual scanning required.
+                                </p>
+
+                                {/* Auto-detected stats banner */}
+                                <div className="mt-4 px-8 py-4 bg-brand-50 dark:bg-brand-500/15 text-brand-600 dark:text-brand-400 rounded-3xl border border-brand-100 dark:border-brand-500/20 font-black text-sm tracking-wide shadow-sm">
+                                    ✅ Auto‑detected: {liveAttendance.length}/{classRoster.length} students | Absent: {Math.max(0, classRoster.length - liveAttendance.length)}
+                                </div>
+
+                                {/* Countdown timer */}
+                                {timeLeft !== null && (
+                                    <div className="mt-6 flex items-center gap-2 text-red-500 font-black text-xs uppercase tracking-widest animate-pulse">
+                                        <Clock className="w-4 h-4" /> Session Auto-Closes In: {Math.floor(timeLeft / 60)}:{(timeLeft % 60) < 10 ? '0' : ''}{timeLeft % 60}
+                                    </div>
+                                )}
+
+                                {/* Batch Simulation Button */}
+                                <button 
+                                    onClick={handleSimulateConnections}
+                                    disabled={loading}
+                                    className="mt-8 px-8 py-3.5 bg-brand-500 hover:bg-brand-600 text-white font-black text-xs uppercase tracking-widest rounded-2xl transition-all shadow-xl hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50"
+                                >
+                                    ⚡ Simulate Client Connections
+                                </button>
+                            </div>
+                        )}
+
                         {method === 'qr' && (
                             <div className="relative z-10 w-full flex flex-col items-center">
                                 <div className="p-8 bg-white dark:bg-slate-400 border-4 border-brand-500 rounded-[40px] shadow-2xl shadow-brand-500/20 mb-8 relative group transition-colors">
@@ -351,7 +498,9 @@ const AttendanceManager = ({ subjects = [], user }) => {
                     
                     <div className="flex justify-between items-start mb-12 relative z-10">
                         <div className="space-y-2">
-                            <p className="text-[11px] font-black text-slate-500 uppercase tracking-[0.25em] leading-none opacity-80">Students Present</p>
+                            <p className="text-[11px] font-black text-slate-500 uppercase tracking-[0.25em] leading-none opacity-80">
+                                {method === 'wifi_ap' ? 'Detected via Wi-Fi' : 'Students Present'}
+                            </p>
                             <h2 className="text-8xl font-black leading-none tracking-tighter text-transparent bg-clip-text bg-gradient-to-br from-white to-slate-500">
                                 {method === 'manual' ? classRoster.filter(s => s.marked).length : liveAttendance.length}
                             </h2>
@@ -368,7 +517,7 @@ const AttendanceManager = ({ subjects = [], user }) => {
                          </div>
                          <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-[0.25em] border-b border-white/5 pb-4">
                             <span className="text-slate-500">Class Registry</span>
-                            <span className="text-white">{method === 'manual' ? classRoster.length : 'Automated'} Students</span>
+                            <span className="text-white">{classRoster.length} Students</span>
                          </div>
                     </div>
 

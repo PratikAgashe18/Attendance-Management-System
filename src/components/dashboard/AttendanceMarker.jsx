@@ -449,30 +449,13 @@ const AttendanceMarker = ({ subjects, timetable, fetchDashboardData }) => {
                 <div className="space-y-4 border-t border-slate-100 dark:border-white/5 pt-6">
                   <h4 className="text-[9px] font-black text-slate-400 uppercase tracking-widest text-center">Verification Fallbacks</h4>
                   
-                  <div className="grid grid-cols-3 gap-3">
-                    <button 
-                      onClick={() => submitAttendance('gps', {})}
-                      disabled={loading || !location}
-                      className="p-4 bg-slate-50 dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-white/10 hover:border-brand-500 flex flex-col items-center gap-2 transition-all disabled:opacity-50"
-                    >
-                      <MapPin className="w-5 h-5 text-brand-500" />
-                      <span className="text-[8px] font-black uppercase tracking-wider text-slate-600 dark:text-white">GPS</span>
-                    </button>
-
+                  <div className="flex justify-center">
                     <button 
                       onClick={() => setMethod('qr')}
-                      className="p-4 bg-slate-50 dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-white/10 hover:border-violet-500 flex flex-col items-center gap-2 transition-all"
+                      className="px-6 py-4 bg-slate-50 dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-white/10 hover:border-violet-500 flex items-center gap-3 transition-all"
                     >
                       <QrCode className="w-5 h-5 text-violet-500" />
-                      <span className="text-[8px] font-black uppercase tracking-wider text-slate-600 dark:text-white">Scan QR</span>
-                    </button>
-
-                    <button 
-                      onClick={() => setMethod('code')}
-                      className="p-4 bg-slate-50 dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-white/10 hover:border-emerald-500 flex flex-col items-center gap-2 transition-all"
-                    >
-                      <Hash className="w-5 h-5 text-emerald-500" />
-                      <span className="text-[8px] font-black uppercase tracking-wider text-slate-600 dark:text-white">Code</span>
+                      <span className="text-xs font-black uppercase tracking-wider text-slate-600 dark:text-white">Scan QR Code</span>
                     </button>
                   </div>
                 </div>
@@ -540,47 +523,16 @@ const AttendanceMarker = ({ subjects, timetable, fetchDashboardData }) => {
           </div>
 
           {!method ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-               {/* 
-               <button 
-                 onClick={handleFaceMark}
-                 className="bg-white dark:bg-slate-500 p-8 rounded-3xl border-2 border-slate-100 dark:border-white/10 hover:border-brand-500 hover:shadow-xl transition-all group group flex flex-col items-center gap-4 transition-colors"
-               >
-                  <div className="w-16 h-16 bg-brand-50 dark:bg-brand-500/10 text-brand-500 rounded-2xl flex items-center justify-center group-hover:bg-brand-500 group-hover:text-white transition-all">
-                     <Camera className="w-8 h-8" />
-                  </div>
-                  <span className="font-bold text-slate-700 dark:text-white transition-colors">Face ID</span>
-               </button>
-               */}
+            <div className="flex justify-center max-w-xs mx-auto w-full">
                <button 
                  onClick={startQRScanner}
-                 className="bg-white dark:bg-slate-500 p-8 rounded-3xl border-2 border-slate-100 dark:border-white/10 hover:border-violet-500 hover:shadow-xl transition-all group group flex flex-col items-center gap-4 transition-colors"
+                 className="bg-white dark:bg-slate-500 p-8 rounded-3xl border-2 border-slate-100 dark:border-white/10 hover:border-violet-500 hover:shadow-xl transition-all group flex flex-col items-center gap-4 transition-colors w-full"
                >
                   <div className="w-16 h-16 bg-violet-50 dark:bg-violet-500/10 text-violet-500 rounded-2xl flex items-center justify-center group-hover:bg-violet-500 group-hover:text-white transition-all">
                      <QrCode className="w-8 h-8" />
                   </div>
                   <span className="font-bold text-slate-700 dark:text-white transition-colors">Scan QR</span>
                </button>
-               {/* 
-               <button 
-                 onClick={() => setMethod('code')}
-                 className="bg-white dark:bg-slate-500 p-8 rounded-3xl border-2 border-slate-100 dark:border-white/10 hover:border-emerald-500 hover:shadow-xl transition-all group group flex flex-col items-center gap-4 transition-colors"
-               >
-                  <div className="w-16 h-16 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-500 rounded-2xl flex items-center justify-center group-hover:bg-emerald-500 group-hover:text-white transition-all">
-                     <Hash className="w-8 h-8" />
-                  </div>
-                  <span className="font-bold text-slate-700 dark:text-white transition-colors">6-Digit Code</span>
-               </button>
-               <button 
-                 onClick={handleBiometricMark}
-                 className="bg-white dark:bg-slate-500 p-8 rounded-3xl border-2 border-slate-100 dark:border-white/10 hover:border-indigo-500 hover:shadow-xl transition-all group group flex flex-col items-center gap-4 transition-colors"
-               >
-                  <div className="w-16 h-16 bg-indigo-50 dark:bg-indigo-500/10 text-indigo-500 rounded-2xl flex items-center justify-center group-hover:bg-indigo-500 group-hover:text-white transition-all">
-                     <Fingerprint className="w-8 h-8" />
-                  </div>
-                  <span className="font-bold text-slate-700 dark:text-white transition-colors">Biometric</span>
-               </button>
-               */}
             </div>
           ) : (
             <div className="bg-white dark:bg-slate-500 p-8 rounded-3xl border border-slate-200 dark:border-white/10 shadow-xl animate-in zoom-in-95 duration-300 transition-colors">

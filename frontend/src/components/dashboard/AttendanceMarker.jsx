@@ -324,33 +324,15 @@ const AttendanceMarker = ({ subjects, timetable, fetchDashboardData }) => {
       </div>
 
       {!method ? (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-           <button 
-             onClick={handleFaceMark}
-             className="bg-white dark:bg-slate-500 p-8 rounded-3xl border-2 border-slate-100 dark:border-white/10 hover:border-brand-500 hover:shadow-xl transition-all group group flex flex-col items-center gap-4 transition-colors"
-           >
-              <div className="w-16 h-16 bg-brand-50 dark:bg-brand-500/10 text-brand-500 rounded-2xl flex items-center justify-center group-hover:bg-brand-500 group-hover:text-white transition-all">
-                 <Camera className="w-8 h-8" />
-              </div>
-              <span className="font-bold text-slate-700 dark:text-white transition-colors">Face ID</span>
-           </button>
+        <div className="flex justify-center max-w-xs mx-auto w-full">
            <button 
              onClick={startQRScanner}
-             className="bg-white dark:bg-slate-500 p-8 rounded-3xl border-2 border-slate-100 dark:border-white/10 hover:border-violet-500 hover:shadow-xl transition-all group group flex flex-col items-center gap-4 transition-colors"
+             className="bg-white dark:bg-slate-500 p-8 rounded-3xl border-2 border-slate-100 dark:border-white/10 hover:border-violet-500 hover:shadow-xl transition-all group flex flex-col items-center gap-4 transition-colors w-full"
            >
               <div className="w-16 h-16 bg-violet-50 dark:bg-violet-500/10 text-violet-500 rounded-2xl flex items-center justify-center group-hover:bg-violet-500 group-hover:text-white transition-all">
                  <QrCode className="w-8 h-8" />
               </div>
               <span className="font-bold text-slate-700 dark:text-white transition-colors">Scan QR</span>
-           </button>
-           <button 
-             onClick={() => setMethod('code')}
-             className="bg-white dark:bg-slate-500 p-8 rounded-3xl border-2 border-slate-100 dark:border-white/10 hover:border-emerald-500 hover:shadow-xl transition-all group group flex flex-col items-center gap-4 transition-colors"
-           >
-              <div className="w-16 h-16 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-500 rounded-2xl flex items-center justify-center group-hover:bg-emerald-500 group-hover:text-white transition-all">
-                 <Hash className="w-8 h-8" />
-              </div>
-              <span className="font-bold text-slate-700 dark:text-white transition-colors">6-Digit Code</span>
            </button>
         </div>
       ) : (
