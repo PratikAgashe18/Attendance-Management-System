@@ -288,7 +288,7 @@ const Register = () => {
                 placeholder="000000"
                 className="block w-full px-4 py-3 border-2 border-brand-200 dark:border-brand-500/30 rounded-xl focus:ring-brand-500 focus:border-brand-500 bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm text-center text-2xl tracking-[1em] font-bold transition-all"
               />
-              <p className="mt-2 text-xs text-slate-500 text-center">OTP sent to {watch('mobile_number')}</p>
+              <p className="mt-2 text-xs text-slate-500 text-center">OTP sent to Email: {watch('email')}{watch('mobile_number') ? ` & Mobile: ${watch('mobile_number')}` : ''}</p>
             </div>
           )}
 
