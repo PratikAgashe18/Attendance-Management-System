@@ -126,8 +126,8 @@ const Login = () => {
                         <Loader2 className="h-4 w-4 animate-spin text-slate-400" />
                       </div>
                     )}
-                    <div
-                      className="w-full h-full flex items-center justify-center"
+                    <div 
+                      className="w-full h-full flex items-center justify-center [&_svg]:max-w-full [&_svg]:max-h-full [&_svg]:w-auto [&_svg]:h-auto"
                       dangerouslySetInnerHTML={{ __html: captchaData?.svg || (!isCaptchaLoading ? '<span class="text-xs text-red-500 font-medium">Failed to load captcha. Please refresh.</span>' : '') }}
                     />
                   </div>

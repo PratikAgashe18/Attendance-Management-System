@@ -6,8 +6,9 @@ const jwt = require('jsonwebtoken');
  * @returns {Object} { svg, token }
  */
 const generateCaptcha = () => {
+    const secret = process.env.JWT_SECRET || 'fallback_secret_for_dev_only';
     if (!process.env.JWT_SECRET) {
-        console.warn('JWT_SECRET is not defined in environment variables! Captcha token might fail.');
+        console.warn('JWT_SECRET is not defined in environment variables! Using fallback secret.');
     }
 
     try {
@@ -20,7 +21,7 @@ const generateCaptcha = () => {
 
         const token = jwt.sign(
             { captchaText: captcha.text.toLowerCase() },
-            process.env.JWT_SECRET || 'fallback_secret_for_dev_only',
+            secret,
             { expiresIn: '5m' }
         );
 
@@ -43,9 +44,20 @@ const generateCaptcha = () => {
 const verifyCaptchaToken = (token, text) => {
     if (!token || !text) return false;
 
+    // Handle client-side generated fallback tokens
+    if (typeof token === 'string' && token.startsWith('fallback:')) {
+        try {
+            const raw = Buffer.from(token.replace('fallback:', ''), 'base64').toString('ascii');
+            return raw === text.trim().toLowerCase();
+        } catch (e) {
+            return false;
+        }
+    }
+
     try {
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        return decoded.captchaText === text.toLowerCase();
+        const secret = process.env.JWT_SECRET || 'fallback_secret_for_dev_only';
+        const decoded = jwt.verify(token, secret);
+        return decoded.captchaText === text.trim().toLowerCase();
     } catch (error) {
         return false;
     }

@@ -1,12 +1,9 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
-import { Mail, Lock, Loader2, User, Hash, Briefcase, Camera, Eye, EyeOff } from 'lucide-react';
+import { Mail, Lock, Loader2, User, Hash, Briefcase, Eye, EyeOff } from 'lucide-react';
 import axios from 'axios';
 import { API_BASE_URL } from '../config/apiConfig';
-// import * as faceapi from 'face-api.js';
-// import { registerBiometric } from '../utils/biometricUtils';
-// import { Fingerprint } from 'lucide-react';
 import { RecaptchaVerifier, signInWithPhoneNumber } from 'firebase/auth';
 import { auth } from '../config/firebaseConfig';
 
@@ -16,92 +13,11 @@ const Register = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [authError, setAuthError] = useState('');
 
-  // Face API states
-  // const [modelsLoaded, setModelsLoaded] = useState(false);
-  // const [captureVideo, setCaptureVideo] = useState(false);
-  // const [faceDescriptor, setFaceDescriptor] = useState(null);
-  // const [captureMessage, setCaptureMessage] = useState('');
   const [selectedRole, setSelectedRole] = useState('student');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  // const [biometricRegistered, setBiometricRegistered] = useState(false);
 
-  // const videoRef = useRef();
   const navigate = useNavigate();
-
-  /*
-  useEffect(() => {
-    const loadModels = async () => {
-      try {
-        const MODEL_URL = '/models';
-        await Promise.all([
-          faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL),
-          faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
-          faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL),
-        ]);
-        setModelsLoaded(true);
-      } catch (error) {
-        console.error("Error loading face models", error);
-      }
-    };
-    loadModels();
-  }, []);
-  */
-
-  /*
-  const startVideo = () => {
-    setCaptureVideo(true);
-    setCaptureMessage('Please look directly at the camera...');
-    navigator.mediaDevices.getUserMedia({ video: { width: 300 } })
-      .then(stream => {
-        let video = videoRef.current;
-        if (video) {
-          video.srcObject = stream;
-          video.play();
-        }
-      })
-      .catch(err => {
-        console.error("error:", err);
-        setCaptureMessage("Failed to access webcam.");
-      });
-  };
-
-  const handleVideoOnPlay = async () => {
-    try {
-      const displaySize = { width: 300, height: 225 };
-      faceapi.matchDimensions(videoRef.current, displaySize);
-
-      // Attempt to detect face continuously until a good one is found
-      const detectionInterval = setInterval(async () => {
-        if (!videoRef.current || !captureVideo) {
-          clearInterval(detectionInterval);
-          return;
-        }
-
-        const detection = await faceapi.detectSingleFace(videoRef.current, new faceapi.SsdMobilenetv1Options())
-          .withFaceLandmarks()
-          .withFaceDescriptor();
-
-        if (detection) {
-          clearInterval(detectionInterval);
-          setFaceDescriptor(Array.from(detection.descriptor));
-          setCaptureMessage('Face captured successfully!');
-          closeWebcam();
-        }
-      }, 1000);
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
-  const closeWebcam = () => {
-    const stream = videoRef.current?.srcObject;
-    if (stream) {
-      stream.getTracks().forEach(track => track.stop());
-    }
-    setCaptureVideo(false);
-  };
-  */
 
   const [isOtpSent, setIsOtpSent] = useState(false);
   const [otp, setOtp] = useState('');
@@ -145,16 +61,6 @@ const Register = () => {
   const onSubmit = async (data) => {
     const payload = { ...data, role: selectedRole, otp };
 
-    /*
-    if (selectedRole === 'student') {
-      if (!faceDescriptor) {
-        setAuthError('Please capture your face before registering.');
-        return;
-      }
-      payload.faceDescriptor = faceDescriptor;
-    }
-    */
-
     if (!isOtpSent) {
       // Fallback manual trigger if auto-trigger didn't work
       setIsLoading(true);
@@ -189,20 +95,6 @@ const Register = () => {
       localStorage.setItem('attendease_token', token);
       localStorage.setItem('attendease_user', JSON.stringify(response.data));
 
-      /*
-      // After registration, try to register biometric if student
-      if (selectedRole === 'student' && !biometricRegistered) {
-        setCaptureMessage('User registered. Now, let\'s set up Biometric Login...');
-        try {
-            await registerBiometric();
-            setBiometricRegistered(true);
-        } catch (bioError) {
-            console.error('Biometric setup skipped or failed:', bioError);
-            // We don't block registration if biometric fails, they can do it later in profile
-        }
-      }
-      */
-
       if (response.data.role === 'admin' || selectedRole === 'admin') navigate('/dashboard/admin');
       else if (response.data.role === 'teacher' || selectedRole === 'teacher') navigate('/dashboard/teacher');
       else navigate('/dashboard/student');
@@ -225,7 +117,7 @@ const Register = () => {
           </Link>
           <h2 className="text-3xl font-bold text-slate-900 dark:text-white tracking-tight transition-colors">Create your account</h2>
           <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-            Register as a student for facial recognition attendance
+            Join AttendEase to manage attendance seamlessly
           </p>
         </div>
 
@@ -390,67 +282,6 @@ const Register = () => {
               </div>
             </div>
           </div>
-
-          {/* Face Registration Section - Only for Students */}
-          {/* 
-          {selectedRole === 'student' && (
-            <div className="mt-6 border-t border-slate-200 dark:border-white/10 pt-6 transition-colors">
-              <h3 className="text-lg font-medium text-slate-900 dark:text-white mb-4 flex items-center transition-colors">
-                <Camera className="w-5 h-5 mr-2 text-brand-500" />
-                Face Registration
-              </h3>
-
-              {!modelsLoaded ? (
-                <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-xl text-blue-700 dark:text-blue-400 text-sm flex items-center justify-center transition-colors">
-                  <Loader2 className="animate-spin h-4 w-4 mr-2" />
-                  Loading AI Face Models...
-                </div>
-              ) : faceDescriptor ? (
-                <div className="bg-emerald-50 dark:bg-emerald-950/20 p-4 rounded-xl text-emerald-700 dark:text-emerald-400 text-sm border border-emerald-100 dark:border-emerald-950/30 flex justify-between items-center transition-colors">
-                  <span>✓ Face successfully registered and encrypted.</span>
-                  <button type="button" onClick={() => setFaceDescriptor(null)} className="text-emerald-800 dark:text-emerald-300 underline text-xs">Retake</button>
-                </div>
-              ) : captureVideo ? (
-                <div className="flex flex-col items-center">
-                  <div className="relative w-[300px] h-[225px] bg-slate-900 rounded-xl overflow-hidden shadow-lg border-2 border-brand-500 transition-colors">
-                    <video ref={videoRef} onPlay={handleVideoOnPlay} className="absolute inset-0 w-full h-full object-cover" muted />
-                    <div className="absolute top-0 left-0 w-full h-full border-[2px] border-dashed border-white/50 m-4 w-[calc(100%-32px)] h-[calc(100%-32px)] rounded-full animate-pulse pointer-events-none"></div>
-                  </div>
-                  <p className="mt-3 text-sm font-medium text-slate-600 dark:text-slate-400 transition-colors">{captureMessage}</p>
-                  <button type="button" onClick={closeWebcam} className="mt-3 text-xs text-red-500 hover:text-red-700 transition-colors">Cancel</button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={startVideo}
-                  className="w-full flex justify-center py-4 px-4 border-2 border-dashed border-slate-300 dark:border-white/10 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:border-brand-400 hover:text-brand-600 transition-all"
-                >
-                  Click to open webcam and capture face
-                </button>
-              )}
-            </div>
-          )}
-          */}
-
-          {/* Biometric Registration Section - Only for Students */}
-          {/* 
-          {selectedRole === 'student' && (
-            <div className="mt-6 border-t border-slate-200 dark:border-white/10 pt-6 animate-in slide-in-from-top-4 duration-500 transition-colors">
-               <h3 className="text-lg font-medium text-slate-900 dark:text-white mb-4 flex items-center transition-colors">
-                <Fingerprint className="w-5 h-5 mr-2 text-brand-500" />
-                Biometric Registration
-              </h3>
-              <div className={`p-4 rounded-xl border flex items-center justify-between transition-colors ${biometricRegistered ? 'bg-indigo-50 border-indigo-100 text-indigo-700 dark:bg-indigo-900/20 dark:border-indigo-900/30 dark:text-indigo-400' : 'bg-slate-50 border-slate-200 text-slate-500 dark:bg-slate-800/50 dark:border-white/10 dark:text-slate-400'}`}>
-                <span className="text-sm font-medium">
-                  {biometricRegistered ? '✅ Biometric (Fingerprint) setup complete.' : 'Fingerprint setup will be prompted after verification.'}
-                </span>
-                {biometricRegistered && (
-                  <Fingerprint className="w-5 h-5 text-indigo-500" />
-                )}
-              </div>
-            </div>
-          )}
-          */}
 
           {isOtpSent && (
             <div className="animate-in fade-in slide-in-from-top-2 duration-300">
