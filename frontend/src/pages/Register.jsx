@@ -19,7 +19,7 @@ const Register = () => {
 
   const [isOtpSent, setIsOtpSent] = useState(false);
   const [otp, setOtp] = useState('');
-  
+
   // Watch mobile and email for automatic OTP trigger
   const mobileNumber = watch("mobile_number");
   const email = watch("email");
@@ -29,9 +29,9 @@ const Register = () => {
       // Only trigger if we have a valid 10-digit mobile and valid email
       // and OTP hasn't been sent yet, and we're not already loading
       if (
-        mobileNumber?.length === 10 && 
-        email?.match(/^\S+@\S+$/i) && 
-        !isOtpSent && 
+        mobileNumber?.length === 10 &&
+        email?.match(/^\S+@\S+$/i) &&
+        !isOtpSent &&
         !isLoading &&
         !authError // Don't trigger if there's an error (like 'already registered')
       ) {
@@ -185,21 +185,21 @@ const Register = () => {
               </div>
 
               {selectedRole !== 'admin' && (
-                 <div>
+                <div>
                   <label className="block text-sm font-bold text-[#334155] dark:text-slate-300 mb-2 transition-colors">Department</label>
-                    <select
-                      {...register("department", { required: selectedRole !== 'admin' ? "Department is required" : false })}
-                      className="block w-full px-4 py-3 border border-slate-200 dark:border-white/10 rounded-xl focus:ring-brand-500 focus:border-brand-500 bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm appearance-none font-medium transition-all"
-                    >
-                      <option value="">Select Department</option>
-                      <option value="First Year Engineering">First Year Engineering</option>
-                      <option value="Chemical Engineering">Chemical Engineering</option>
-                      <option value="Civil Engineering">Civil Engineering</option>
-                      <option value="Computer Engineering">Computer Engineering</option>
-                      <option value="Electrical Engineering">Electrical Engineering</option>
-                      <option value="Electronics & Telecommunications Engg.">Electronics & Telecommunications Engg.</option>
-                      <option value="Mechanical Engineering">Mechanical Engineering</option>
-                    </select>
+                  <select
+                    {...register("department", { required: selectedRole !== 'admin' ? "Department is required" : false })}
+                    className="block w-full px-4 py-3 border border-slate-200 dark:border-white/10 rounded-xl focus:ring-brand-500 focus:border-brand-500 bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm appearance-none font-medium transition-all"
+                  >
+                    <option value="">Select Department</option>
+                    <option value="First Year Engineering">First Year Engineering</option>
+                    <option value="Chemical Engineering">Chemical Engineering</option>
+                    <option value="Civil Engineering">Civil Engineering</option>
+                    <option value="Computer Engineering">Computer Engineering</option>
+                    <option value="Electrical Engineering">Electrical Engineering</option>
+                    <option value="Electronics & Telecommunications Engg.">Electronics & Telecommunications Engg.</option>
+                    <option value="Mechanical Engineering">Mechanical Engineering</option>
+                  </select>
                 </div>
               )}
             </div>
@@ -288,7 +288,7 @@ const Register = () => {
                 placeholder="000000"
                 className="block w-full px-4 py-3 border-2 border-brand-200 dark:border-brand-500/30 rounded-xl focus:ring-brand-500 focus:border-brand-500 bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm text-center text-2xl tracking-[1em] font-bold transition-all"
               />
-              <p className="mt-2 text-xs text-slate-500 text-center">OTP sent to Email: {watch('email')}{watch('mobile_number') ? ` & Mobile: ${watch('mobile_number')}` : ''}</p>
+              <p className="mt-2 text-xs text-slate-500 text-center">OTP sent to Email: {watch('email')}</p>
             </div>
           )}
 
