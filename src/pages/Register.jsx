@@ -180,44 +180,6 @@ const Register = () => {
                 {errors.mobile_number && <p className="mt-1 text-sm text-red-500">{errors.mobile_number.message}</p>}
               </div>
 
-              {selectedRole === 'student' && (
-                <div>
-                  <label className="block text-sm font-bold text-[#334155] dark:text-slate-300 mb-2 transition-colors">Year / Semester</label>
-                  <select
-                    {...register("year_semester", { required: "Required" })}
-                    className="block w-full px-4 py-3 border border-slate-200 dark:border-white/10 rounded-xl focus:ring-brand-500 focus:border-brand-500 bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm appearance-none transition-all"
-                  >
-                    <option value="">Select Year</option>
-                    <option value="FE">First Year (FE)</option>
-                    <option value="SE">Second Year (SE)</option>
-                    <option value="TE">Third Year (TE)</option>
-                    <option value="BE">Fourth Year (BE)</option>
-                  </select>
-                </div>
-              )}
-
-              <div>
-                <label className="block text-sm font-bold text-[#334155] dark:text-slate-300 mb-2 transition-colors">Password</label>
-                <div className="relative">
-                  <input
-                    {...register("password", { required: "Password is required", minLength: { value: 6, message: "Min 6 characters" } })}
-                    type={showPassword ? "text" : "password"}
-                    className="block w-full px-4 pr-12 py-3 border border-slate-200 dark:border-white/10 rounded-xl focus:ring-brand-500 focus:border-brand-500 bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm transition-all"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
-                  >
-                    {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                  </button>
-                </div>
-                {errors.password && <p className="mt-1 text-sm text-red-500">{errors.password.message}</p>}
-              </div>
-            </div>
-
-            {/* Right Column */}
-            <div className="space-y-5">
               <div>
                 <label className="block text-sm font-bold text-[#334155] dark:text-slate-300 mb-2 transition-colors">
                   {selectedRole === 'student' ? 'PRN Number' : 'ID Number'}
@@ -247,6 +209,25 @@ const Register = () => {
                   </select>
                 </div>
               )}
+            </div>
+
+            {/* Right Column */}
+            <div className="space-y-5">
+              {selectedRole === 'student' && (
+                <div>
+                  <label className="block text-sm font-bold text-[#334155] dark:text-slate-300 mb-2 transition-colors">Year / Semester</label>
+                  <select
+                    {...register("year_semester", { required: "Required" })}
+                    className="block w-full px-4 py-3 border border-slate-200 dark:border-white/10 rounded-xl focus:ring-brand-500 focus:border-brand-500 bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm appearance-none transition-all"
+                  >
+                    <option value="">Select Year</option>
+                    <option value="FE">First Year (FE)</option>
+                    <option value="SE">Second Year (SE)</option>
+                    <option value="TE">Third Year (TE)</option>
+                    <option value="BE">Fourth Year (BE)</option>
+                  </select>
+                </div>
+              )}
 
               {selectedRole === 'student' && (
                 <div>
@@ -258,6 +239,25 @@ const Register = () => {
                   />
                 </div>
               )}
+
+              <div>
+                <label className="block text-sm font-bold text-[#334155] dark:text-slate-300 mb-2 transition-colors">Password</label>
+                <div className="relative">
+                  <input
+                    {...register("password", { required: "Password is required", minLength: { value: 6, message: "Min 6 characters" } })}
+                    type={showPassword ? "text" : "password"}
+                    className="block w-full px-4 pr-12 py-3 border border-slate-200 dark:border-white/10 rounded-xl focus:ring-brand-500 focus:border-brand-500 bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm transition-all"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
+                  >
+                    {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                  </button>
+                </div>
+                {errors.password && <p className="mt-1 text-sm text-red-500">{errors.password.message}</p>}
+              </div>
 
               <div>
                 <label className="block text-sm font-bold text-[#334155] dark:text-slate-300 mb-2 transition-colors">Confirm Password</label>
